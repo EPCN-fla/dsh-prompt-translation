@@ -38,20 +38,23 @@ test('compatibility matrix selects the exact Node 24 development cohort', () => 
       'cohort-node': config.node,
     })),
   })
-  assert.deepEqual(Object.keys(manifest.dshCompatibility), ['0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5'])
-  assert.equal(manifest.dshCompatibility['0.2.2-rc.2'].node, 24)
-  assert.equal(manifest.dshCompatibility['0.2.2-rc.3'].node, 24)
-  assert.equal(manifest.dshCompatibility['0.2.2-rc.4'].node, 24)
-  assert.equal(manifest.dshCompatibility['0.2.2-rc.5'].node, 24)
-  assert.equal(manifest.engines.node, '>=24.9.0')
-  assert.equal(manifest.engines.dsh, '>=0.2.2-rc.2 <0.2.2')
+  assert.deepEqual(manifest.dshCompatibility, {
+    '0.3.0-rc.1': { cordis: '4.2.0', loader: '1.2.0', schemastery: '3.20.0', node: 24 },
+  })
+  assert.equal(manifest.engines.node, '^24.22.3 || >=26.13.1')
+  assert.equal(manifest.engines.dsh, '0.3.0-rc.1')
+  for (const name of ['react', 'react-dom']) {
+    assert.equal(manifest.peerDependencies[name], '^19.3.1')
+    assert.equal(manifest.devDependencies[name], manifest.peerDependencies[name])
+    assert.match(manifest.devDependencies[`@types/${name}`], /^\^19\./)
+  }
   const defaultVersion = Object.keys(manifest.dshCompatibility).at(-1)
   const activeVersion = process.env.DSH_TEST_VERSION || defaultVersion
   for (const [name, range] of Object.entries(manifest.devDependencies)) {
     if (name.startsWith('@deepseek-ai/dsh-')) assert.equal(range, activeVersion)
   }
   for (const [name, range] of Object.entries(manifest.peerDependencies)) {
-    if (name.startsWith('@deepseek-ai/dsh-')) assert.equal(range, '>=0.2.2-rc.2 <0.2.2')
+    if (name.startsWith('@deepseek-ai/dsh-')) assert.equal(range, '0.3.0-rc.1')
   }
   const cleanDefault = structuredClone(manifest)
   delete cleanDefault.overrides
@@ -67,6 +70,9 @@ test('compatibility matrix selects the exact Node 24 development cohort', () => 
   assert.equal(defaultSelection.status, 0, defaultSelection.stderr)
   assert.equal(defaultSelection.stdout.trim(), 'changed=false')
   assert.equal(readFileSync(join(root, 'package.json'), 'utf8'), beforeDefault)
+  // Exercise a cohort change even when only one host version is supported.
+  cleanDefault.devDependencies['@deepseek-ai/dsh-agent'] = '0.2.2-rc.5'
+  writeFileSync(join(root, 'package.json'), JSON.stringify(cleanDefault))
   for (const version of Object.keys(manifest.dshCompatibility)) {
     const result = run(root, 'ci-compatibility.mjs', ['select', version])
     assert.equal(result.status, 0, result.stderr)
@@ -103,7 +109,7 @@ test('verification records failures, continues independent checks and summarizes
   writeFileSync(npm, `#!${process.execPath}\nprocess.exit(process.argv.includes(process.env.FAIL_STEP) ? 1 : 0)\n`)
   chmodSync(npm, 0o755)
   const major = process.versions.node.split('.')[0]
-  const env = { PATH: `${root}/bin:${process.env.PATH}`, DSH_TEST_VERSION: '0.2.2-rc.5', FAIL_STEP: 'typecheck' }
+  const env = { PATH: `${root}/bin:${process.env.PATH}`, DSH_TEST_VERSION: '0.3.0-rc.1', FAIL_STEP: 'typecheck' }
   const result = run(root, 'ci-verify.mjs', ['verify', major], env)
   assert.equal(result.status, 1, result.stderr)
   let report = JSON.parse(readFileSync(join(root, `artifacts/ci/node-${major}.json`)))
@@ -129,7 +135,7 @@ test('workflow isolates PR validation from tag-only publishing with no artifact 
   const at = id => steps.findIndex(s => s.id === id)
   assert.ok(at('npm24') >= 0 && at('setup-cohort') < at('npm24') && at('npm24') < at('cohort'))
   assert.equal(steps[at('npm24')].run, 'npm install --global npm@11.19.0')
-  assert.equal(steps.find(s => s.id === 'setup-cohort').with['node-version'], '24.9.0')
+  assert.equal(steps.find(s => s.id === 'setup-cohort').with['node-version'], '24.22.3')
   assert.ok(!steps.some(s => ['setup22', 'verify22', 'smoke'].includes(s.id)))
   assert.match(steps.find(s => s.id === 'cohort').run, /committed-package-lock\.json/)
   assert.match(steps.find(s => s.id === 'cohort').run, /--legacy-peer-deps=false/)
