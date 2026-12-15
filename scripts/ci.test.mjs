@@ -40,9 +40,10 @@ test('compatibility matrix selects the exact Node 24 development cohort', () => 
   })
   assert.deepEqual(manifest.dshCompatibility, {
     '0.3.0-rc.1': { cordis: '4.2.0', loader: '1.2.0', schemastery: '3.20.0', node: 24 },
+    '0.3.0-rc.2': { cordis: '4.2.0', loader: '1.2.0', schemastery: '3.20.0', node: 24 },
   })
   assert.equal(manifest.engines.node, '^24.22.3 || >=26.13.1')
-  assert.equal(manifest.engines.dsh, '0.3.0-rc.1')
+  assert.equal(manifest.engines.dsh, '>=0.3.0-rc.1 <0.3.0')
   for (const name of ['react', 'react-dom']) {
     assert.equal(manifest.peerDependencies[name], '^19.3.1')
     assert.equal(manifest.devDependencies[name], manifest.peerDependencies[name])
@@ -54,7 +55,7 @@ test('compatibility matrix selects the exact Node 24 development cohort', () => 
     if (name.startsWith('@deepseek-ai/dsh-')) assert.equal(range, activeVersion)
   }
   for (const [name, range] of Object.entries(manifest.peerDependencies)) {
-    if (name.startsWith('@deepseek-ai/dsh-')) assert.equal(range, '0.3.0-rc.1')
+    if (name.startsWith('@deepseek-ai/dsh-')) assert.equal(range, '>=0.3.0-rc.1 <0.3.0')
   }
   const cleanDefault = structuredClone(manifest)
   delete cleanDefault.overrides
@@ -70,7 +71,7 @@ test('compatibility matrix selects the exact Node 24 development cohort', () => 
   assert.equal(defaultSelection.status, 0, defaultSelection.stderr)
   assert.equal(defaultSelection.stdout.trim(), 'changed=false')
   assert.equal(readFileSync(join(root, 'package.json'), 'utf8'), beforeDefault)
-  // Exercise a cohort change even when only one host version is supported.
+  // Exercise a cohort change from a stale cohort for every supported host.
   cleanDefault.devDependencies['@deepseek-ai/dsh-agent'] = '0.2.2-rc.5'
   writeFileSync(join(root, 'package.json'), JSON.stringify(cleanDefault))
   for (const version of Object.keys(manifest.dshCompatibility)) {
@@ -109,7 +110,7 @@ test('verification records failures, continues independent checks and summarizes
   writeFileSync(npm, `#!${process.execPath}\nprocess.exit(process.argv.includes(process.env.FAIL_STEP) ? 1 : 0)\n`)
   chmodSync(npm, 0o755)
   const major = process.versions.node.split('.')[0]
-  const env = { PATH: `${root}/bin:${process.env.PATH}`, DSH_TEST_VERSION: '0.3.0-rc.1', FAIL_STEP: 'typecheck' }
+  const env = { PATH: `${root}/bin:${process.env.PATH}`, DSH_TEST_VERSION: '0.3.0-rc.2', FAIL_STEP: 'typecheck' }
   const result = run(root, 'ci-verify.mjs', ['verify', major], env)
   assert.equal(result.status, 1, result.stderr)
   let report = JSON.parse(readFileSync(join(root, `artifacts/ci/node-${major}.json`)))
