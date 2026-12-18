@@ -14,7 +14,7 @@ const seams = {
   'packages/typert/protocol/src/index.ts': ['TypertRemoteService', 'RemoteError'],
   'packages/typert/registry/src/service.ts': ['register('],
   'packages/client/connection/src/rpc.ts': ['ClientConnectionRpc', 'call('],
-  'packages/api/session-controller/src/index.ts': ["@Remote('modelCatalog')"],
+  'packages/api/settings-controller/src/models.ts': ["namespace: 'models'", '@Remote\n  catalog(): Promise<ModelCatalog>'],
 }
 const git = args => execFileSync('git', ['-C', source, ...args], { encoding: 'utf8' }).trim()
 const results = versions.map(version => {

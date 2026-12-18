@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { createSettingsApi, type ConnectionRpcLike } from '../src/client/api.js'
+import { createModelCatalog, createSettingsApi, type ConnectionRpcLike } from '../src/client/api.js'
 import { defaults } from '../src/options.js'
 
 it('uses the independent Remote namespace and notifies only successful writes', async () => {
@@ -29,4 +29,14 @@ it('rejects malformed responses and does not notify failed writes', async () => 
   const failed = createSettingsApi({ call: async () => ({ ok: false, error: { code: 'settings/conflict', message: 'conflict' } }) }, notify)
   await expect(failed.mutate('prompt-translation', [], 1)).resolves.toMatchObject({ ok: false })
   expect(notify).not.toHaveBeenCalled()
+})
+
+it('loads the global model catalog without a session and rejects malformed suggestions', async () => {
+  const groups = [{ id: 'p', name: 'Provider', models: [{ id: 'm', name: 'Model' }] }]
+  const call = vi.fn().mockResolvedValueOnce({ ok: true, value: { groups } })
+    .mockResolvedValueOnce({ ok: true, value: { groups: [{ id: 'p', name: 'Provider' }] } })
+  const models = createModelCatalog({ call })
+  await expect(models.modelCatalog()).resolves.toEqual({ ok: true, value: { groups } })
+  expect(call).toHaveBeenCalledWith('/api', 'models/catalog', { args: {} })
+  await expect(models.modelCatalog()).rejects.toThrow('无效响应')
 })

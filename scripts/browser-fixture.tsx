@@ -31,8 +31,8 @@ Object.assign(window, {
     plugin.apply({
       effect(fn: () => (() => void) | undefined) { const dispose = fn(); if (dispose) disposers.push(dispose) },
       on() { return () => {} },
-      remote: { session: { async modelCatalog() { return { ok: true, value: { groups: [{ id: 'existing-provider', name: 'Existing provider', models: [{ id: 'existing-model', name: 'Existing model', reasoning: { efforts: [{ id: 'low', name: 'Low' }] } }] }] } } } } },
       connection: { rpc: { async call(_channel: string, endpoint: string, payload: { args: { ns?: string; ops?: { path: string[]; value: unknown }[]; revision?: number } }) {
+        if (endpoint === 'models/catalog') return { ok: true, value: { groups: [{ id: 'existing-provider', name: 'Existing provider', models: [{ id: 'existing-model', name: 'Existing model', reasoning: { efforts: [{ id: 'low', name: 'Low' }] } }] }] } }
         if (endpoint === 'promptTranslation/describe') return settings.describe()
         if (endpoint === 'promptTranslation/mutate') return settings.mutate(payload.args.ns!, payload.args.ops!, payload.args.revision!)
         throw new Error(`Unexpected endpoint: ${endpoint}`)

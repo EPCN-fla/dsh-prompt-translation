@@ -126,7 +126,6 @@ it('registers both host slots and revokes styles and subscriptions on unload', (
   apply({
     effect: fn => { const dispose = fn(); if (dispose) disposers.push(dispose) },
     on: () => offReconnect,
-    remote: {},
     connection: { rpc: { call: vi.fn() } },
     slots: { inject: (_name, fn) => fn(), register },
   })
@@ -326,7 +325,6 @@ it('closes QuickPicker on sessionId change and Escape while isolating listener e
     apply({
       effect: fn => { const d = fn(); if (d) disposers.push(d) },
       on: (_event, cb) => { reconnect = cb; return () => {} },
-      remote: {},
       connection: { rpc: { call: vi.fn() } },
       slots: {
         inject: (_name, fn) => fn(),
