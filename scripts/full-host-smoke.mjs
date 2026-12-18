@@ -89,6 +89,8 @@ try {
  assert.equal(await settingsCard.locator('form').isVisible(),true)
  assert.equal(await settingsToggle.getAttribute('aria-expanded'),'true')
 
+ await settingsCard.locator('datalist option[value="translation-smoke"]').waitFor({ state: 'attached' })
+ await settingsCard.locator('datalist option[value="translator"]').waitFor({ state: 'attached' })
  assert.match(await page.locator('body').innerText(),/Running/)
  await page.getByLabel('原始语言',{exact:true}).selectOption('ja')
  await page.getByRole('button',{name:'保存设置',exact:true}).click()
@@ -254,7 +256,7 @@ try {
  assert.equal(profileConfig.sessionOverrides,undefined)
  assert.deepEqual(errors,[])
  assert.ok(resources.some(r=>r.status===200))
- const result={version,result:'pass',checks:['exact published CLI','isolated complete Web Profile cold start','plugin Running','manifest SVG icon decoded on plugin card and detail','settings card collapsed by default, expandable and collapsed after save on the real Plugins page','independent YAML settings persisted and reload verified; no Profile user writes','composer placement','quick setting scoped to the first conversation','complete user turn','forward Japanese / return Chinese','target switches from Japanese to English','chat displays original Chinese','trajectory Preview and Raw contain original and sent translation','assistant reasoning and output comparisons survive reload in Preview and Raw','chat answer stays translated without comparison labels','two user turns visible','user message and per-session settings survive reload', 'second conversation stays disabled with no translator call', 'Profile scope footer removed','failed translation retains original and blocks main model','no page errors'],position,resources,modelCalls:calls.length,limitation:'Deterministic external model; no credentialed provider or translation quality validation'}
+ const result={version,result:'pass',checks:['exact published CLI','isolated complete Web Profile cold start','plugin Running','provider and model suggestions from models/catalog','manifest SVG icon decoded on plugin card and detail','settings card collapsed by default, expandable and collapsed after save on the real Plugins page','independent YAML settings persisted and reload verified; no Profile user writes','composer placement','quick setting scoped to the first conversation','complete user turn','forward Japanese / return Chinese','target switches from Japanese to English','chat displays original Chinese','trajectory Preview and Raw contain original and sent translation','assistant reasoning and output comparisons survive reload in Preview and Raw','chat answer stays translated without comparison labels','two user turns visible','user message and per-session settings survive reload', 'second conversation stays disabled with no translator call', 'Profile scope footer removed','failed translation retains original and blocks main model','no page errors'],position,resources,modelCalls:calls.length,limitation:'Deterministic external model; no credentialed provider or translation quality validation'}
  await writeFile(join(root,'result.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result))
 }catch(error){
  const state = await page?.evaluate(hostTurnDiagnostics).catch(()=>undefined)

@@ -1,15 +1,13 @@
 import { installPresentation, type EventRegistry } from './presentation.js'
 import { css } from './styles.js'
 import { SettingsCard, QuickPicker, type Props } from './components.js'
-import type { Catalog } from './settings.js'
-import { createSettingsApi, type ConnectionRpcLike } from './api.js'
+import { createModelCatalog, createSettingsApi, type ConnectionRpcLike } from './api.js'
 export const name = 'dsh-prompt-translation'
-export const inject = ['slots', 'remote', 'connection']
+export const inject = ['slots', 'connection']
 interface ClientContext {
   effect(factory: () => (() => void) | void): void
   inject?(services: string[], callback: (ctx: { uiConversation: { events: EventRegistry }; effect(factory: () => () => void): void }) => void): unknown
   on(event: string, callback: (...args: unknown[]) => void): () => void
-  remote: { session?: Catalog }
   connection: { rpc: ConnectionRpcLike }
   slots: {
     inject(name: string, callback: () => (() => void)): () => void
@@ -28,7 +26,7 @@ export function apply(ctx: ClientContext): void {
       catch (error) { console.warn('[dsh-prompt-translation] settings listener failed', error) }
     }
   }
-  const props: Props = { api: createSettingsApi(ctx.connection.rpc, refresh), catalog: ctx.remote.session, subscribe }
+  const props: Props = { api: createSettingsApi(ctx.connection.rpc, refresh), catalog: createModelCatalog(ctx.connection.rpc), subscribe }
   const quickProps = new Map<string, Props & { sessionId: string }>()
   const quickPropsFor = (sessionId: string) => {
     let cached = quickProps.get(sessionId)
