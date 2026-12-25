@@ -43,6 +43,7 @@ test('compatibility matrix selects the exact Node 24 development cohort', () => 
     '0.3.0-rc.2': { cordis: '4.2.0', loader: '1.2.0', schemastery: '3.20.0', node: 24 },
     '0.3.0-rc.3': { cordis: '4.2.1', loader: '1.2.1', schemastery: '3.20.1', node: 24 },
     '0.3.0-rc.4': { cordis: '4.2.1', loader: '1.2.1', schemastery: '3.20.1', node: 24 },
+    '0.3.0-rc.5': { cordis: '4.2.1', loader: '1.2.1', schemastery: '3.20.1', node: 24 },
   })
   assert.equal(manifest.engines.node, '^24.22.3 || >=26.13.1')
   assert.equal(manifest.engines.dsh, '>=0.3.0-rc.1 <0.3.0')
@@ -114,7 +115,7 @@ test('verification records failures, continues independent checks and summarizes
   writeFileSync(npm, `#!${process.execPath}\nprocess.exit(process.argv.includes(process.env.FAIL_STEP) ? 1 : 0)\n`)
   chmodSync(npm, 0o755)
   const major = process.versions.node.split('.')[0]
-  const env = { PATH: `${root}/bin:${process.env.PATH}`, DSH_TEST_VERSION: '0.3.0-rc.4', FAIL_STEP: 'typecheck' }
+  const env = { PATH: `${root}/bin:${process.env.PATH}`, DSH_TEST_VERSION: '0.3.0-rc.5', FAIL_STEP: 'typecheck' }
   const result = run(root, 'ci-verify.mjs', ['verify', major], env)
   assert.equal(result.status, 1, result.stderr)
   let report = JSON.parse(readFileSync(join(root, `artifacts/ci/node-${major}.json`)))
