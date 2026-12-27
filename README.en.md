@@ -53,10 +53,6 @@ The plugin provides separate content switches without modifying the Agent loop o
 | 0.1.1 | 0.2.0-rc.1 | 0.2.1-rc.2 |
 | 0.1.0 | 0.2.0-rc.1 | 0.2.1-rc.2 |
 
-**0.4.0 only supports DSH `0.4.0-rc.1` and requires Node.js `^24.22.3 || >=26.13.1`. Keep plugin `0.3.3` for DSH `0.3.0` release candidates.**
-
-DSH `0.4.0-rc.1` enforces version compatibility (`engines.dsh` and DSH peer dependencies) at both installation and startup, so plugin `0.3.3` cannot be installed on `0.4.0-rc.1`, nor can `0.4.0` on DSH `0.3.x`. GitHub install specs track the default branch; pin `#0.4.0` (branch) or the release tag when installing `0.4.0`.
-
 All methods below add the plugin to a selected Profile (`web` in these examples). The package includes `cordis.patch.yml`, so DSH mounts the Host plugin and loads its Web client module automatically; no additional composition configuration is required.
 
 ### From npm
