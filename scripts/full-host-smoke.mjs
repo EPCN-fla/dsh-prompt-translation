@@ -78,7 +78,7 @@ try {
  }
  await page.getByRole('button',{name:'Plugins',exact:true}).click()
  await checkIcon('[data-plugin-package="dsh-prompt-translation"]')
- await page.getByRole('button',{name:'View dsh-prompt-translation',exact:true}).click()
+ await page.locator('[data-plugin-package="dsh-prompt-translation"] button').first().click()
  await checkIcon('[data-plugin-detail]')
  await page.getByRole('heading',{name:'提示词与输出翻译'}).waitFor()
  const settingsCard=page.locator('.dsh-pt-card')
@@ -106,7 +106,7 @@ try {
  await page.screenshot({path:join(root,'settings.png'),fullPage:true})
  await page.reload();await wait(1500);await dismiss()
  await page.getByRole('button',{name:'Plugins',exact:true}).click()
- const entry=page.getByRole('button',{name:'View dsh-prompt-translation',exact:true})
+ const entry=page.locator('[data-plugin-package="dsh-prompt-translation"] button').first()
  await entry.click()
  const reloadedCard=page.locator('.dsh-pt-card')
  assert.equal(await reloadedCard.locator('form').isVisible(),false)
