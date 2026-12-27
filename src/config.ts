@@ -3,7 +3,9 @@ import { languages, defaults, type Language, type Options, type SessionOverrides
 export { languages, defaults, type Options, type Language } from './options.js'
 const lang = Object.keys(languages) as Language[]
 const targetLang = lang.filter((x): x is Exclude<Language, 'auto'> => x !== 'auto')
-const field = <T>(schema: Schema<T>, description: string) => schema.description(description).volatile()
+// Composition config is static fallback only; user edits persist in prompt-translation.yml.
+// Non-volatile fields keep Host Settings from serving a second profile-patch form.
+const field = <T>(schema: Schema<T>, description: string) => schema.description(description)
 const QuickConfig = Schema.object({
   enabled: Schema.boolean().required(),
   source: Schema.union(lang).required(),
@@ -38,6 +40,7 @@ export const StoredConfig: Schema<Partial<StoredOptions>, StoredOptions> = Schem
   ...fields,
   sessionOverrides: field(Schema.dict(QuickConfig).default({}), '每个会话独立的快捷翻译设置'),
 }) as unknown as Schema<Partial<StoredOptions>, StoredOptions>
+export const quickFields = ['enabled', 'source', 'target'] as const
 
 /** Read one consistent configuration snapshot for a translation operation. */
 export function readConfig(config: Partial<LiveConfig>): Options {

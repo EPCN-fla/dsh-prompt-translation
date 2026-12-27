@@ -133,6 +133,14 @@ it('parses persistent per-Session quick dictionaries while keeping global defaul
   expect(() => StoredConfig({ sessionOverrides: { incomplete: { enabled: true } } } as never)).toThrow()
 })
 
+it('keeps composition Config non-volatile so Host Settings does not persist fallback fields to the Profile', async () => {
+  const { Config } = await import('../src/config.js')
+  const parsed = Config({ enabled: true, target: 'ja' })
+  expect(typeof (parsed as unknown as { enabled?: { get?: unknown } }).enabled?.get).not.toBe('function')
+  expect(readConfig(parsed)).toMatchObject({ enabled: true, target: 'ja' })
+  expect(Config.simplify(parsed)).toEqual({ enabled: true, target: 'ja' })
+})
+
 it('applies quick overrides only to their own Session, including the no-turn stream fallback', async () => {
   const ctx = new Context()
   const calls: GenerateOptions[] = []
