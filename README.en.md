@@ -37,6 +37,7 @@ The plugin provides separate content switches without modifying the Agent loop o
 
 | Plugin version | Minimum compatible DSH version | Highest compatible DSH version |
 | --- | --- | --- |
+| 0.4.0 | 0.4.0-rc.1 | 0.4.0-rc.1 |
 | 0.3.3 | 0.3.0-rc.1 | 0.3.0-rc.5 |
 | 0.3.2 | 0.3.0-rc.1 | 0.3.0-rc.4 |
 | 0.3.1 | 0.3.0-rc.1 | 0.3.0-rc.2 |
@@ -51,6 +52,9 @@ The plugin provides separate content switches without modifying the Agent loop o
 | 0.1.2 | 0.2.0-rc.1 | 0.2.1-rc.3 |
 | 0.1.1 | 0.2.0-rc.1 | 0.2.1-rc.2 |
 | 0.1.0 | 0.2.0-rc.1 | 0.2.1-rc.2 |
+
+**0.4.0 only supports DSH `0.4.0-rc.1` and requires Node.js `^24.22.3 || >=26.13.1`. Keep plugin `0.3.3` for DSH `0.3.0` release candidates.**
+
 
 All methods below add the plugin to a selected Profile (`web` in these examples). The package includes `cordis.patch.yml`, so DSH mounts the Host plugin and loads its Web client module automatically; no additional composition configuration is required.
 
@@ -207,9 +211,9 @@ npm run build
 npm run pack:check
 npm run test:browser
 
-# Full Web validation: install an isolated exact-version host, then run it (0.3.0-rc.1 through 0.3.0-rc.5)
-npm run host:install -- 0.3.0-rc.5
-npm run test:host -- 0.3.0-rc.5
+# Full Web validation: install an isolated exact-version host, then run it (0.4.0-rc.1 only)
+npm run host:install -- 0.4.0-rc.1
+npm run test:host -- 0.4.0-rc.1
 ```
 
 `npm run check` combines type checking, tests, builds, and package inspection. Build outputs live in `lib/`; packages and evidence live in `artifacts/`. Override the default Chrome executable with `CHROME_PATH` and the Playwright channel with `CHROME_CHANNEL`. `.npmrc` sets `legacy-peer-deps=true`; the host installation script fills required peers from exact-version manifests to avoid mixing DSH prerelease versions.
@@ -227,7 +231,7 @@ npm run test:host -- 0.3.0-rc.5
 | `scripts/browser-smoke.mjs` | Built browser module, control placement, desktop and mobile viewports |
 | `scripts/full-host-smoke.mjs` | Exact-version full Web cold starts, independent YAML reload, two-conversation independence, and user turns |
 
-CI runs only for PRs and `v*` tag pushes, not ordinary branch pushes. PRs read the exact version matrix from `package.json` → `dshCompatibility`; the current matrix covers DSH 0.3.0-rc.1 through 0.3.0-rc.5 and uses Node 24.22.3 from the first install onward. Each job selects the complete DSH/Cordis/Loader/Schemastery development cohort and checks type checking, unit and script tests, builds, package inspection, browser behavior, and the exact-version full Web host; results appear in Actions Summary. Tags independently run version gates, build, and publish through npm OIDC without tests or dependencies on PR jobs; ensure the tagged commit has passed PR checks first. Prereleases use `next`; stable releases use `latest` with rollback protection. No artifacts or GitHub Releases are uploaded; temporary packages and evidence stay on the runner.
+CI runs only for PRs and `v*` tag pushes, not ordinary branch pushes. PRs read the exact version matrix from `package.json` → `dshCompatibility`; the current matrix covers only DSH 0.4.0-rc.1 and uses Node 24.22.3 from the first install onward. Each job selects the complete DSH/Cordis/Loader/Schemastery development cohort and checks type checking, unit and script tests, builds, package inspection, browser behavior, and the exact-version full Web host; results appear in Actions Summary. Tags independently run version gates, build, and publish through npm OIDC without tests or dependencies on PR jobs; ensure the tagged commit has passed PR checks first. Prereleases use `next`; stable releases use `latest` with rollback protection. No artifacts or GitHub Releases are uploaded; temporary packages and evidence stay on the runner.
 
 ## License
 
