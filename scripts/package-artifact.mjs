@@ -61,6 +61,8 @@ const clientExports = registration.factory(id => {
 })
 assert.equal(clientExports.name, manifest.name)
 assert.ok(Array.isArray(clientExports.inject))
+for (const service of clientExports.inject) assert.ok(!/^(?:remote|connection|uiSession)\./.test(service), `Legacy dotted service key in client inject: ${service}`)
+assert.ok(manifest.dsh.client.inject.length > 0 && manifest.dsh.client.inject.every(entry => typeof entry === 'string' && entry.startsWith('@deepseek-ai/')), 'dsh.client.inject must list package names')
 assert.equal(typeof clientExports.apply, 'function')
 
 assert.ok(!(await readFile('LICENSE', 'utf8')).includes('dsh-custom-headers'))

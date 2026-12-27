@@ -43,6 +43,9 @@ test('compatibility matrix selects the exact Node 24 development cohort', () => 
   })
   assert.equal(manifest.engines.node, '^24.22.3 || >=26.13.1')
   assert.equal(manifest.engines.dsh, '0.4.0-rc.1')
+  for (const entry of manifest.dsh.client.inject) {
+    assert.match(entry, /^@deepseek-ai\/[a-z0-9-]+$/)
+  }
   for (const name of ['react', 'react-dom']) {
     assert.equal(manifest.peerDependencies[name], '^19.3.1')
     assert.equal(manifest.devDependencies[name], manifest.peerDependencies[name])
