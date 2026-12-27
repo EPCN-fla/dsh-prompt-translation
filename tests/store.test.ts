@@ -81,3 +81,29 @@ it('rejects prototype keys and invalid field values with settings/rejected and i
     expect(store.revision).toBe(0)
   } finally { storage.cleanup() }
 })
+
+it('rejects extra fields in sessionOverrides without leaking them into Options or describe()', () => {
+  const storage = createStorage({ ...defaults, apiKey: 'real-secret' })
+  const { store, path } = storage
+  try {
+    expect(() => store.mutate([{ op: 'set', path: ['sessionOverrides', 'sess-1'], value: { enabled: true, source: 'zh', target: 'en', apiKey: 'injected-secret' } }], store.revision))
+      .toThrowError(expect.objectContaining({ code: 'settings/rejected' }))
+    expect(() => store.mutate([{ op: 'set', path: ['sessionOverrides', '__proto__'], value: { enabled: true, source: 'zh', target: 'en' } }], store.revision))
+      .toThrowError(expect.objectContaining({ code: 'settings/rejected' }))
+    expect(() => store.mutate([{ op: 'set', path: ['sessionOverrides', 'sess-1'], value: null }], store.revision))
+      .toThrowError(expect.objectContaining({ code: 'settings/rejected' }))
+    expect(store.revision).toBe(0)
+    expect(store.read('sess-1').apiKey).toBe('real-secret')
+
+    writeFileSync(path, [
+      'sessionOverrides:',
+      '  sess-1:',
+      '    enabled: true',
+      '    source: zh',
+      '    target: en',
+      '    apiKey: planted-secret',
+      '',
+    ].join('\n'))
+    expect(() => new TranslationStore(path)).toThrow(/不支持的快捷配置字段.*apiKey/)
+  } finally { storage.cleanup() }
+})
