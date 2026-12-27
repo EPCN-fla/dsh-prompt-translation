@@ -55,6 +55,7 @@ The plugin provides separate content switches without modifying the Agent loop o
 
 **0.4.0 only supports DSH `0.4.0-rc.1` and requires Node.js `^24.22.3 || >=26.13.1`. Keep plugin `0.3.3` for DSH `0.3.0` release candidates.**
 
+DSH `0.4.0-rc.1` enforces version compatibility (`engines.dsh` and DSH peer dependencies) at both installation and startup, so plugin `0.3.3` cannot be installed on `0.4.0-rc.1`, nor can `0.4.0` on DSH `0.3.x`. GitHub install specs track the default branch; pin `#0.4.0` (branch) or the release tag when installing `0.4.0`.
 
 All methods below add the plugin to a selected Profile (`web` in these examples). The package includes `cordis.patch.yml`, so DSH mounts the Host plugin and loads its Web client module automatically; no additional composition configuration is required.
 
@@ -63,18 +64,18 @@ All methods below add the plugin to a selected Profile (`web` in these examples)
 After the package is published:
 
 ```sh
-dsh plugin --profile web add dsh-prompt-translation
+dsh plugin --profile web add dsh-prompt-translation@0.4.0
 ```
 
 ### From GitHub
 
-After the repository is published:
+After the repository is published (pins the `0.4.0` branch; use `#v0.4.0` instead once the release tag is published):
 
 ```sh
-dsh plugin --profile web add github:EPCN-fla/dsh-prompt-translation
+dsh plugin --profile web add github:EPCN-fla/dsh-prompt-translation#0.4.0
 ```
 
-Git-source installation requires the package manager to run `prepare`, install development dependencies, and build `lib/`. If installation scripts are disabled, use the prebuilt npm package or a tarball.
+Git-source installation requires the package manager to run `prepare`, install development dependencies, and build `lib/`. DSH `0.4.0-rc.1` blocks build scripts for Git dependencies by default; if blocked, follow the CLI hint to add the exact `allowBuilds` key to `pnpm-workspace.yaml` in the Profile and retry, or use the prebuilt npm package or a tarball.
 
 ### From tarball
 
@@ -168,7 +169,7 @@ sessionOverrides:
     target: en
 ```
 
-Replace the provider, model, and effort with supported values. Remove `reasoningEffort` to use the model default. Deployments can also seed static fallback configuration in the same plugin row's `config` field in the composition layer. The fallback is read only while the independent file does not exist; once present, the file is the sole user-configuration source and no edits are written back to the Profile. Tests and launchers can isolate it through `DSH_HOME`. Each `sessionOverrides` key is an actual DSH `sessionId`, and its value is a complete `enabled` / `source` / `target` quick-settings snapshot for that conversation. Delete a conversation's entry to restore global default inheritance. Entries left by deleted conversations do not affect other conversations and can be removed manually.
+Replace the provider, model, and effort with supported values. Remove `reasoningEffort` to use the model default. Deployments can also seed static fallback configuration in the same plugin row's `config` field in the composition layer (these fields are not `volatile`, so they do not appear in DSH's generic Settings form). The fallback is read only while the independent file does not exist; once present, the file is the sole user-configuration source and no edits are written back to the Profile. Tests and launchers can isolate it through `DSH_HOME`. Each `sessionOverrides` key is an actual DSH `sessionId`, and its value is a complete `enabled` / `source` / `target` quick-settings snapshot for that conversation. Delete a conversation's entry to restore global default inheritance. Entries left by deleted conversations do not affect other conversations and can be removed manually.
 
 Traditional translation uses `type: traditional`, `engine` (`baidu` / `google` / `deepl` / `microsoft`), `apiKey`, and the service-specific `appId`, `region`, or `deeplFree`. Never commit real keys to the repository.
 

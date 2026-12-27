@@ -55,6 +55,7 @@
 
 **0.4.0 仅支持 DSH `0.4.0-rc.1`，要求 Node.js `^24.22.3 || >=26.13.1`。使用 DSH `0.3.0` 各 RC 的用户请保留插件 `0.3.3`。**
 
+DSH `0.4.0-rc.1` 在安装和启动时强制执行版本兼容性门禁（`engines.dsh` 与 DSH peer 依赖），因此不能将插件 `0.3.3` 安装到 `0.4.0-rc.1` 上，反之亦然。GitHub 安装源会随默认分支变化，安装 `0.4.0` 时请显式指定 `#0.4.0` 分支或对应的版本标签。
 
 以下方式都将插件加入指定 Profile（以 `web` 为例）。本包包含 `cordis.patch.yml`，DSH 会自动挂载 Host 半端并加载 Web 客户端模块，无需另写组合配置。
 
@@ -63,18 +64,18 @@
 包发布后执行：
 
 ```sh
-dsh plugin --profile web add dsh-prompt-translation
+dsh plugin --profile web add dsh-prompt-translation@0.4.0
 ```
 
 ### 从 GitHub 安装
 
-仓库发布后执行：
+仓库发布后执行（指定 `0.4.0` 分支；若发布了 `v0.4.0` 标签也可改为 `#v0.4.0`）：
 
 ```sh
-dsh plugin --profile web add github:EPCN-fla/dsh-prompt-translation
+dsh plugin --profile web add github:EPCN-fla/dsh-prompt-translation#0.4.0
 ```
 
-Git 源安装需要允许包管理器执行 `prepare`，安装开发依赖并构建 `lib/`。若禁止安装脚本，请使用预构建的 npm 包或 tarball。
+Git 源安装需要允许包管理器执行 `prepare`，安装开发依赖并构建 `lib/`。DSH `0.4.0-rc.1` 默认拦截 Git 依赖的构建脚本；若被拦截，请按 CLI 提示在 Profile 的 `pnpm-workspace.yaml` 中为该包加入精确的 `allowBuilds` 键后重试，或改用预构建的 npm 包或 tarball。
 
 ### 从 tarball 安装
 
@@ -168,7 +169,7 @@ sessionOverrides:
     target: en
 ```
 
-提供商、模型和推理强度需要替换成实际支持的值；使用默认推理强度时删除 `reasoningEffort`。部署方也可以在组合层同一插件行的 `config` 中预置静态回退配置。独立文件不存在时读取该回退；文件存在后，文件是唯一用户配置来源，所有修改都只写入该文件，不会写回 Profile。测试或启动器可通过 `DSH_HOME` 隔离此文件。`sessionOverrides` 的键是实际 DSH `sessionId`，每个条目保存该会话完整的 `enabled` / `source` / `target` 快捷快照。删除某会话的条目可让它重新继承全局默认值；已删除会话留下的条目不影响其他会话，可以手动清理。
+提供商、模型和推理强度需要替换成实际支持的值；使用默认推理强度时删除 `reasoningEffort`。部署方也可以在组合层同一插件行的 `config` 中预置静态回退配置（这些字段不是 `volatile` 配置，不会出现在 DSH 通用设置表单中）。独立文件不存在时读取该回退；文件存在后，文件是唯一用户配置来源，所有修改都只写入该文件，不会写回 Profile。测试或启动器可通过 `DSH_HOME` 隔离此文件。`sessionOverrides` 的键是实际 DSH `sessionId`，每个条目保存该会话完整的 `enabled` / `source` / `target` 快捷快照。删除某会话的条目可让它重新继承全局默认值；已删除会话留下的条目不影响其他会话，可以手动清理。
 
 传统翻译配置使用 `type: traditional`，并填写 `engine`（`baidu` / `google` / `deepl` / `microsoft`）、`apiKey`，以及对应服务的 `appId`、`region` 或 `deeplFree`。不要将真实密钥提交到仓库。
 
