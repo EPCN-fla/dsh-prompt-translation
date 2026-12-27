@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { parse, stringify } from 'yaml'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
-import { StoredConfig, readConfig, readSessionOverrides, type LiveConfig } from './config.js'
+import { StoredConfig, readConfig, readSessionOverrides, quickFields, type LiveConfig } from './config.js'
 import { defaults, type Options, type SessionOverrides, type SettingsPathOp } from './options.js'
 
 export const namespace = 'prompt-translation'
@@ -23,14 +23,30 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 }
 
 const RESERVED_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+const QUICK_FIELD_SET: ReadonlySet<string> = new Set(quickFields)
 
-function rejectReservedOverrideKeys(raw: unknown): void {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return
-  const overrides = (raw as { sessionOverrides?: unknown }).sessionOverrides
-  if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) return
-  for (const key of Object.getOwnPropertyNames(overrides)) {
+/**
+ * Validate the raw sessionOverrides dictionary before StoredConfig merges unknown keys
+ * (Schemastery's object merge keeps extra keys, which could otherwise override Options
+ * fields such as apiKey in read() and leak them through describe()).
+ */
+function sanitizeOverrides(raw: unknown): SessionOverrides {
+  if (raw === undefined || raw === null) return {}
+  if (typeof raw !== 'object' || Array.isArray(raw)) throw new Error('sessionOverrides 必须是对象')
+  const clean: SessionOverrides = {}
+  for (const key of Object.keys(raw)) {
     if (RESERVED_KEYS.has(key)) throw new Error(`不支持的会话配置键：${key}`)
+    const entry: unknown = Reflect.get(raw, key)
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error(`会话 ${key} 的快捷配置必须是对象`)
+    const extra = Object.keys(entry).filter(field => !QUICK_FIELD_SET.has(field))
+    if (extra.length > 0) throw new Error(`会话 ${key} 包含不支持的快捷配置字段：${extra.join(', ')}`)
+    const value: Record<string, unknown> = {}
+    for (const field of quickFields) {
+      if (Object.hasOwn(entry, field)) value[field] = Reflect.get(entry, field)
+    }
+    clean[key] = value as SessionOverrides[string]
   }
+  return clean
 }
 
 function cloneOverrides(overrides: SessionOverrides | undefined): SessionOverrides {
@@ -57,9 +73,12 @@ export class TranslationStore {
   constructor(readonly path: string, fallback: Partial<LiveConfig> = {}) {
     this.options = readConfig(fallback)
     if (!existsSync(path)) return
-    const parsed = parse(readFileSync(path, 'utf8'))
-    rejectReservedOverrideKeys(parsed)
-    const stored = StoredConfig(parsed as never)
+    const parsed: unknown = parse(readFileSync(path, 'utf8'))
+    if (parsed !== null && (typeof parsed !== 'object' || Array.isArray(parsed))) {
+      throw new Error('翻译配置文件必须是 YAML 对象')
+    }
+    const record = (parsed ?? {}) as Record<string, unknown>
+    const stored = StoredConfig({ ...record, sessionOverrides: sanitizeOverrides(record.sessionOverrides) })
     this.options = readConfig(stored)
     this.overrides = cloneOverrides(readSessionOverrides(stored))
   }
@@ -98,8 +117,14 @@ export class TranslationStore {
       if (!op || op.op !== 'set' || !Array.isArray(op.path)) {
         throw new RemoteError('settings/rejected', '不支持的翻译配置操作', { ns: namespace })
       }
-      if (op.path[0] === 'sessionOverrides' && op.path.length === 2 && op.path[1] && !RESERVED_KEYS.has(op.path[1])) {
-        overrides = { ...overrides, [op.path[1]]: op.value as SessionOverrides[string] }
+      if (op.path[0] === 'sessionOverrides' && op.path.length === 2 && typeof op.path[1] === 'string' && op.path[1]) {
+        let sanitized: SessionOverrides
+        try {
+          sanitized = sanitizeOverrides({ [op.path[1]]: op.value })
+        } catch (error) {
+          throw new RemoteError('settings/rejected', error instanceof Error ? error.message : '会话快捷配置无效', { ns: namespace })
+        }
+        overrides = { ...overrides, [op.path[1]]: sanitized[op.path[1]]! }
       } else if (op.path.length === 1 && Object.hasOwn(defaults, op.path[0]!)) {
         options = { ...options, [op.path[0]!]: op.value }
       } else {
