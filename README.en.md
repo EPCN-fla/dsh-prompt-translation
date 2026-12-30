@@ -37,6 +37,7 @@ The plugin provides separate content switches without modifying the Agent loop o
 
 | Plugin version | Minimum compatible DSH version | Highest compatible DSH version |
 | --- | --- | --- |
+| 0.4.1 | 0.4.0-rc.1 | 0.4.0-rc.2 |
 | 0.4.0 | 0.4.0-rc.1 | 0.4.0-rc.1 |
 | 0.3.3 | 0.3.0-rc.1 | 0.3.0-rc.5 |
 | 0.3.2 | 0.3.0-rc.1 | 0.3.0-rc.4 |
@@ -60,18 +61,18 @@ All methods below add the plugin to a selected Profile (`web` in these examples)
 After the package is published:
 
 ```sh
-dsh plugin --profile web add dsh-prompt-translation@0.4.0
+dsh plugin --profile web add dsh-prompt-translation@0.4.1
 ```
 
 ### From GitHub
 
-After the repository is published (pins the `0.4.0` branch; use `#v0.4.0` instead once the release tag is published):
+After the repository is published (pins the `0.4.1` branch; use `#v0.4.1` instead once the release tag is published):
 
 ```sh
-dsh plugin --profile web add github:EPCN-fla/dsh-prompt-translation#0.4.0
+dsh plugin --profile web add github:EPCN-fla/dsh-prompt-translation#0.4.1
 ```
 
-Git-source installation requires the package manager to run `prepare`, install development dependencies, and build `lib/`. DSH `0.4.0-rc.1` blocks build scripts for Git dependencies by default; if blocked, follow the CLI hint to add the exact `allowBuilds` key to `pnpm-workspace.yaml` in the Profile and retry, or use the prebuilt npm package or a tarball.
+Git-source installation requires the package manager to run `prepare`, install development dependencies, and build `lib/`. If DSH blocks build scripts for Git dependencies, follow the CLI hint to add the exact `allowBuilds` key to `pnpm-workspace.yaml` in the Profile and retry, or use the prebuilt npm package or a tarball.
 
 ### From tarball
 
@@ -208,9 +209,11 @@ npm run build
 npm run pack:check
 npm run test:browser
 
-# Full Web validation: install an isolated exact-version host, then run it (0.4.0-rc.1 only)
+# Validate the same package on both isolated Web hosts
 npm run host:install -- 0.4.0-rc.1
 npm run test:host -- 0.4.0-rc.1
+npm run host:install -- 0.4.0-rc.2
+npm run test:host -- 0.4.0-rc.2
 ```
 
 `npm run check` combines type checking, tests, builds, and package inspection. Build outputs live in `lib/`; packages and evidence live in `artifacts/`. Override the default Chrome executable with `CHROME_PATH` and the Playwright channel with `CHROME_CHANNEL`. `.npmrc` sets `legacy-peer-deps=true`; the host installation script fills required peers from exact-version manifests to avoid mixing DSH prerelease versions.
@@ -228,7 +231,7 @@ npm run test:host -- 0.4.0-rc.1
 | `scripts/browser-smoke.mjs` | Built browser module, control placement, desktop and mobile viewports |
 | `scripts/full-host-smoke.mjs` | Exact-version full Web cold starts, independent YAML reload, two-conversation independence, and user turns |
 
-CI runs only for PRs and `v*` tag pushes, not ordinary branch pushes. PRs read the exact version matrix from `package.json` → `dshCompatibility`; the current matrix covers only DSH 0.4.0-rc.1 and uses Node 24.22.3 from the first install onward. Each job selects the complete DSH/Cordis/Loader/Schemastery development cohort and checks type checking, unit and script tests, builds, package inspection, browser behavior, and the exact-version full Web host; results appear in Actions Summary. Tags independently run version gates, build, and publish through npm OIDC without tests or dependencies on PR jobs; ensure the tagged commit has passed PR checks first. Prereleases use `next`; stable releases use `latest` with rollback protection. No artifacts or GitHub Releases are uploaded; temporary packages and evidence stay on the runner.
+CI runs only for PRs and `v*` tag pushes, not ordinary branch pushes. PRs read the exact version matrix from `package.json` → `dshCompatibility` and test DSH `0.4.0-rc.1` and `0.4.0-rc.2` separately on Node 24.22.3. The committed lockfile targets rc.2. Each job selects the complete DSH/Cordis/Loader/Schemastery development cohort and checks type checking, unit and script tests, builds, package inspection, browser behavior, and the exact-version full Web host; results appear in Actions Summary. Tags independently run version gates, build, and publish through npm OIDC without tests or dependencies on PR jobs; ensure the tagged commit has passed PR checks first. Prereleases use `next`; stable releases use `latest` with rollback protection. No artifacts or GitHub Releases are uploaded; temporary packages and evidence stay on the runner.
 
 ## License
 
