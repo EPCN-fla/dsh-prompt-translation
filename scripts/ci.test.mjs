@@ -38,11 +38,13 @@ test('compatibility matrix selects the exact Node 24 development cohort', () => 
       'cohort-node': config.node,
     })),
   })
-  assert.deepEqual(manifest.dshCompatibility, {
-    '0.4.0-rc.1': { cordis: '4.3.0', loader: '1.3.0', schemastery: '3.21.0', node: 24 },
-  })
+  const supported = ['0.4.0-rc.1', '0.4.0-rc.2']
+  assert.deepEqual(Object.keys(manifest.dshCompatibility), supported)
+  for (const version of supported) {
+    assert.deepEqual(manifest.dshCompatibility[version], { cordis: '4.3.0', loader: '1.3.0', schemastery: '3.21.0', node: 24 })
+  }
   assert.equal(manifest.engines.node, '^24.22.3 || >=26.13.1')
-  assert.equal(manifest.engines.dsh, '0.4.0-rc.1')
+  assert.equal(manifest.engines.dsh, supported.join(' || '))
   for (const entry of manifest.dsh.client.inject) {
     assert.match(entry, /^@deepseek-ai\/[a-z0-9-]+$/)
   }
@@ -59,7 +61,7 @@ test('compatibility matrix selects the exact Node 24 development cohort', () => 
     if (name.startsWith('@deepseek-ai/dsh-')) assert.equal(range, activeVersion)
   }
   for (const [name, range] of Object.entries(manifest.peerDependencies)) {
-    if (name.startsWith('@deepseek-ai/dsh-')) assert.equal(range, '0.4.0-rc.1')
+    if (name.startsWith('@deepseek-ai/dsh-')) assert.equal(range, manifest.engines.dsh, name)
   }
   const cleanDefault = structuredClone(manifest)
   delete cleanDefault.overrides
