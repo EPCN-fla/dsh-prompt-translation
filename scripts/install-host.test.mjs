@@ -71,14 +71,16 @@ fs.writeFileSync(path.join(root, 'package-lock.json'), JSON.stringify({ packages
 fs.appendFileSync(path.join(root, 'installs.log'), 'install\\n');
 `)
     chmodSync(npm, 0o755)
-    const output = execFileSync(process.execPath, [installer, '0.4.0-rc.1'], {
-      cwd, env: { ...process.env, PATH: `${bin}:${dirname(process.execPath)}:${process.env.PATH ?? ''}` }, encoding: 'utf8', timeout: 30000,
-    })
-    const root = join(cwd, 'artifacts/full-hosts/0.4.0-rc.1')
-    assert.match(output, /Installed exact DSH 0\.4\.0-rc\.1/)
-    assert.equal(readFileSync(join(root, 'installs.log'), 'utf8'), 'install\ninstall\ninstall\n')
-    assert.deepEqual(scan(root), {})
-    assert.equal(JSON.parse(readFileSync(join(root, 'package.json'))).dependencies['@deepseek-ai/peer-b'], '0.4.0-rc.1')
+    for (const version of ['0.4.0-rc.1', '0.4.0-rc.2']) {
+      const output = execFileSync(process.execPath, [installer, version], {
+        cwd, env: { ...process.env, PATH: `${bin}:${dirname(process.execPath)}:${process.env.PATH ?? ''}` }, encoding: 'utf8', timeout: 30000,
+      })
+      const root = join(cwd, 'artifacts/full-hosts', version)
+      assert.ok(output.includes(`Installed exact DSH ${version}:`))
+      assert.equal(readFileSync(join(root, 'installs.log'), 'utf8'), 'install\ninstall\ninstall\n')
+      assert.deepEqual(scan(root), {})
+      assert.equal(JSON.parse(readFileSync(join(root, 'package.json'))).dependencies['@deepseek-ai/peer-b'], version)
+    }
   } finally { rmSync(cwd, { recursive: true, force: true }) }
 })
 test('peer scanner surfaces invalid package manifests rather than retrying them as missing', () => {

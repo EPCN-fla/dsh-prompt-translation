@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
+import semver from 'semver'
 import { parse } from 'yaml'
 import { readCompatibility } from './ci-compatibility.mjs'
 
@@ -38,11 +39,13 @@ test('compatibility matrix selects the exact Node 24 development cohort', () => 
       'cohort-node': config.node,
     })),
   })
-  assert.deepEqual(manifest.dshCompatibility, {
-    '0.4.0-rc.1': { cordis: '4.3.0', loader: '1.3.0', schemastery: '3.21.0', node: 24 },
-  })
+  const supported = ['0.4.0-rc.1', '0.4.0-rc.2']
+  assert.deepEqual(Object.keys(manifest.dshCompatibility), supported)
+  for (const version of supported) {
+    assert.deepEqual(manifest.dshCompatibility[version], { cordis: '4.3.0', loader: '1.3.0', schemastery: '3.21.0', node: 24 })
+  }
   assert.equal(manifest.engines.node, '^24.22.3 || >=26.13.1')
-  assert.equal(manifest.engines.dsh, '0.4.0-rc.1')
+  assert.equal(manifest.engines.dsh, supported.join(' || '))
   for (const entry of manifest.dsh.client.inject) {
     assert.match(entry, /^@deepseek-ai\/[a-z0-9-]+$/)
   }
@@ -59,7 +62,7 @@ test('compatibility matrix selects the exact Node 24 development cohort', () => 
     if (name.startsWith('@deepseek-ai/dsh-')) assert.equal(range, activeVersion)
   }
   for (const [name, range] of Object.entries(manifest.peerDependencies)) {
-    if (name.startsWith('@deepseek-ai/dsh-')) assert.equal(range, '0.4.0-rc.1')
+    if (name.startsWith('@deepseek-ai/dsh-')) assert.equal(range, manifest.engines.dsh, name)
   }
   const cleanDefault = structuredClone(manifest)
   delete cleanDefault.overrides
@@ -96,6 +99,23 @@ test('compatibility matrix selects the exact Node 24 development cohort', () => 
   }
   assert.notEqual(run(root, 'ci-compatibility.mjs', ['select', 'latest']).status, 0)
 }))
+
+test('host admission and locked packages agree with the selected DSH cohort', () => {
+  const supported = Object.keys(manifest.dshCompatibility)
+  const active = process.env.DSH_TEST_VERSION || supported.at(-1)
+  for (const version of [...supported, '0.3.0-rc.5', '0.4.0-alpha.3', '0.4.0-rc.3', '0.4.0', '0.4.1-alpha.1']) {
+    assert.equal(semver.satisfies(version, manifest.engines.dsh, { includePrerelease: true }), supported.includes(version), version)
+  }
+  const { packages } = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url)))
+  assert.deepEqual(packages[''].engines, manifest.engines)
+  assert.deepEqual(packages[''].peerDependencies, manifest.peerDependencies)
+  assert.deepEqual(packages[''].devDependencies, manifest.devDependencies)
+  for (const [path, pkg] of Object.entries(packages)) {
+    if (/(?:^|\/)node_modules\/@deepseek-ai\/dsh(?:-[^/]+)?$/.test(path)) {
+      assert.equal(pkg.version, active, path)
+    }
+  }
+})
 
 test('compatibility reader rejects empty, ranged and malformed metadata', () => fixture(root => {
   for (const entries of [
